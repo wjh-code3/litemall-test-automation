@@ -1,0 +1,57 @@
+name: API automation test
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  public-and-unit:
+    name: Public API and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r api_auto_framework/requirements.txt
+      - name: Run tests that do not need local services
+        run: pytest -m "not local_service" --alluredir=allure-results-public -p no:cacheprovider
+      - name: Upload Allure raw results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-public
+          path: allure-results-public/
+
+  full-regression:
+    name: Full regression on self-hosted runner
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r api_auto_framework/requirements.txt
+      - name: Run full suite against local litemall and MySQL
+        env:
+          TEST_BASE_URL: ${{ vars.TEST_BASE_URL || 'http://localhost:8081' }}
+          TEST_DB_NAME: ${{ vars.TEST_DB_NAME || 'test' }}
+          TEST_DB_USER: ${{ secrets.TEST_DB_USER }}
+          TEST_DB_PASS: ${{ secrets.TEST_DB_PASS }}
+        run: pytest -q --alluredir=allure-results-full -p no:cacheprovider
+      - name: Upload Allure raw results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-full
+          path: allure-results-full/

@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.idea/
+.workbuddy/
+# 私人求职材料，不上传公开仓库
+简历项目经历与面试准备.md
+
+# 测试产物与本地平台数据库
+report_data/
+allure-report/
+allure-results/
+allure-results-*/
+test_platform/data/*.db
+
+# 内嵌的第三方商城源码、构建产物与 jar 包（如需测试该服务建议单独管理）
+api_auto_framework/litemall-master/
+api_auto_framework/libs/

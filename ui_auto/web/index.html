@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>litemall 商城前台（UI 测试页）</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 32px auto; max-width: 680px; color: #222; }
+    section { border: 1px solid #ddd; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+    h1 { font-size: 20px; } h2 { font-size: 16px; margin-top: 0; }
+    label { display: block; margin: 10px 0 4px; font-size: 13px; }
+    input { padding: 6px 8px; width: 220px; }
+    button { margin-top: 14px; padding: 7px 16px; cursor: pointer; }
+    .msg { margin-top: 12px; min-height: 20px; font-size: 14px; }
+    .ok { color: #0a7a3d; } .err { color: #c0392b; }
+    .token { margin-top: 8px; font-family: monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>litemall 商城前台 · UI 自动化测试页</h1>
+
+  <section id="login-section">
+    <h2>会员登录</h2>
+    <label>用户名 <input data-testid="username" value="user123"></label>
+    <label>密码 <input data-testid="password" type="password" value="user123"></label>
+    <div><button data-testid="login-btn">登录</button></div>
+    <div class="msg" data-testid="login-msg"></div>
+    <div class="token" data-testid="token-hint"></div>
+  </section>
+
+  <section id="cart-section">
+    <h2>购物车加购</h2>
+    <label>商品 ID <input data-testid="goods-id" value="1116011"></label>
+    <label>规格 ID <input data-testid="product-id" value="11"></label>
+    <label>数量 <input data-testid="number" value="1"></label>
+    <div>
+      <button data-testid="add-btn">加入购物车</button>
+      <button data-testid="query-btn">查看购物车</button>
+      <button data-testid="clear-btn">清空购物车</button>
+    </div>
+    <div class="msg" data-testid="cart-msg"></div>
+    <div data-testid="cart-count"></div>
+  </section>
+
+  <script>
+    let token = localStorage.getItem("litemall_token") || "";
+    const el = (id) => document.querySelector(`[data-testid="${id}"]`);
+    const setMsg = (id, text, ok) => {
+      const node = el(id);
+      node.textContent = text;
+      node.className = "msg " + (ok ? "ok" : "err");
+    };
+    const call = async (path, body, withToken = true, method = "POST") => {
+      const headers = { "Content-Type": "application/json" };
+      if (withToken && token) headers["X-Litemall-Token"] = token;
+      const res = await fetch("/api/" + path, {
+        method, headers, body: body ? JSON.stringify(body) : undefined
+      });
+      return await res.json();
+    };
+
+    el("login-btn").onclick = async () => {
+      const body = { username: el("username").value, password: el("password").value };
+      const data = await call("wx/auth/login", body, false);
+      if (data.errno === 0) {
+        token = data.data.token || "";
+        localStorage.setItem("litemall_token", token);
+        setMsg("login-msg", "登录成功", true);
+        el("token-hint").textContent = "Token: " + token.slice(0, 20) + "...";
+      } else {
+        token = "";
+        localStorage.removeItem("litemall_token");
+        setMsg("login-msg", "登录失败: " + (data.errmsg || "未知错误"), false);
+        el("token-hint").textContent = "";
+      }
+    };
+
+    el("add-btn").onclick = async () => {
+      const body = {
+        goodsId: Number(el("goods-id").value),
+        productId: Number(el("product-id").value),
+        number: Number(el("number").value)
+      };
+      const data = await call("wx/cart/add", body);
+      if (data.errno === 0) {
+        setMsg("cart-msg", "加购成功", true);
+        el("cart-count").textContent = "购物车商品总数: " + data.data;
+      } else {
+        setMsg("cart-msg", "加购失败: " + (data.errmsg || "未知错误"), false);
+      }
+    };
+
+    el("query-btn").onclick = async () => {
+      const data = await call("wx/cart/index", null, true, "GET");
+      if (data.errno === 0) {
+        const count = (data.data && data.data.cartTotal && data.data.cartTotal.goodsCount) || 0;
+        el("cart-count").textContent = "购物车商品总数: " + count;
+        setMsg("cart-msg", "查询成功", true);
+      } else {
+        setMsg("cart-msg", "查询失败: " + (data.errmsg || "未知错误"), false);
+      }
+    };
+
+    el("clear-btn").onclick = async () => {
+      const data = await call("wx/cart/delete", { productIds: [11] });
+      if (data.errno === 0) {
+        el("cart-count").textContent = "购物车商品总数: 0";
+        setMsg("cart-msg", "已清空购物车", true);
+      } else {
+        setMsg("cart-msg", "清空失败: " + (data.errmsg || "未知错误"), false);
+      }
+    };
+  </script>
+</body>
+</html>

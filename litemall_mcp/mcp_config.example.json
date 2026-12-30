@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "litemall": {
+      "command": "C:/Users/wjh30/PyCharmMiscProject/tests/.venv/Scripts/python.exe",
+      "args": ["C:/Users/wjh30/PyCharmMiscProject/tests/litemall_mcp/server.py"],
+      "env": {
+        "LITEMALL_BASE_URL": "http://127.0.0.1:8081",
+        "LITEMALL_USER": "user123",
+        "LITEMALL_PASSWORD": "user123",
+        "LITEMALL_DB_HOST": "127.0.0.1",
+        "LITEMALL_DB_PORT": "3306",
+        "LITEMALL_DB_USER": "root",
+        "LITEMALL_DB_PASS": "",
+        "LITEMALL_DB_NAME": "litemall"
+      },
+      "disabled": false,
+      "autoApprove": ["search_product", "get_cart"]
+    }
+  }
+}

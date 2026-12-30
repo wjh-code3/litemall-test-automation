@@ -1,0 +1,7 @@
+# 与 .venv 实际安装版本一致（精确锁定，保证环境可复现）
+requests==2.34.2
+pytest==9.0.3
+allure-pytest==2.16.0
+allure-python-commons==2.16.0
+PyMySQL==1.2.0
+PyYAML==6.0.3

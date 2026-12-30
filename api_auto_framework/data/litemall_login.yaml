@@ -1,0 +1,18 @@
+# data/litemall_login.yaml 商城账号登录数据驱动（正向 + 负向）
+- test_name: "商城会员登录-预期成功"
+  payload:
+    username: "user123"
+    password: "user123"
+  expect_success: true
+
+- test_name: "使用错误密码登录-预期失败"
+  payload:
+    username: "user123"
+    password: "wrong_password"
+  expect_success: false
+
+- test_name: "使用不存在的账号登录-预期失败"
+  payload:
+    username: "not_exists_user"
+    password: "user123"
+  expect_success: false

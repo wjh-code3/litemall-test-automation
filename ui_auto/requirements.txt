@@ -1,0 +1,5 @@
+pytest==9.0.3
+requests==2.34.2
+playwright==1.56.0
+fastapi==0.121.0
+uvicorn==0.38.0

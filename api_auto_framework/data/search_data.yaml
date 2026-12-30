@@ -1,0 +1,8 @@
+# data/search_data.yaml 淘宝搜索联想词数据驱动
+- test_name: "输入标准中文关键词搜索-预期成功"
+  query_word: "手机"
+  expect_code: 200
+
+- test_name: "输入标准英文关键词搜索-预期成功"
+  query_word: "iphone"
+  expect_code: 200

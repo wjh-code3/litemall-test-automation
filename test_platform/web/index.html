@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>测试执行看板</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 28px auto; max-width: 1080px; padding: 0 20px; color: #222; background: #fafafa; }
+    h1 { font-size: 22px; margin-bottom: 4px; }
+    .sub { color: #666; font-size: 13px; margin-bottom: 20px; }
+    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+    .card { background: #fff; border: 1px solid #e2e2e2; border-radius: 10px; padding: 14px 16px; }
+    .card .label { font-size: 12px; color: #666; }
+    .card .value { font-size: 26px; font-weight: 600; margin-top: 6px; }
+    .ok { color: #0a7a3d; } .fail { color: #c0392b; } .skip { color: #9a7d0a; }
+    section { background: #fff; border: 1px solid #e2e2e2; border-radius: 10px; padding: 16px; margin-bottom: 20px; }
+    h2 { font-size: 15px; margin: 0 0 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eee; }
+    th { color: #555; font-weight: 500; background: #f7f7f7; }
+    .filters { display: flex; gap: 10px; margin-bottom: 12px; }
+    select { padding: 5px 8px; }
+    .err { color: #c0392b; font-size: 12px; margin-top: 3px; }
+  </style>
+</head>
+<body>
+  <h1>测试执行看板</h1>
+  <div class="sub">数据来源：pytest / Allure 结果导入 SQLite · 自动刷新 30s</div>
+
+  <div class="cards">
+    <div class="card"><div class="label">用例库总数</div><div class="value" id="k-cases">-</div></div>
+    <div class="card"><div class="label">执行总次数</div><div class="value" id="k-total">-</div></div>
+    <div class="card"><div class="label">通过率</div><div class="value ok" id="k-rate">-</div></div>
+    <div class="card"><div class="label">失败次数</div><div class="value fail" id="k-fail">-</div></div>
+  </div>
+
+  <section>
+    <h2>按项目统计</h2>
+    <table>
+      <thead><tr><th>项目</th><th>执行数</th><th>通过</th><th>失败</th><th>跳过</th><th>平均耗时(ms)</th></tr></thead>
+      <tbody id="project-rows"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>最近执行记录</h2>
+    <div class="filters">
+      <select id="f-project"><option value="">全部项目</option></select>
+      <select id="f-status">
+        <option value="">全部状态</option>
+        <option value="passed">passed</option>
+        <option value="failed">failed</option>
+        <option value="skipped">skipped</option>
+      </select>
+    </div>
+    <table>
+      <thead><tr><th>时间</th><th>项目</th><th>用例</th><th>模块</th><th>状态</th><th>耗时(ms)</th><th>批次</th></tr></thead>
+      <tbody id="run-rows"></tbody>
+    </table>
+  </section>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const statusText = { passed: "通过", failed: "失败", skipped: "跳过" };
+    async function get(url) { return (await fetch(url)).json(); }
+
+    async function loadSummary() {
+      const data = await get("/api/summary");
+      const rows = data.by_project || [];
+      const total = rows.reduce((s, r) => s + r.total, 0);
+      const passed = rows.reduce((s, r) => s + r.passed, 0);
+      const failed = rows.reduce((s, r) => s + r.failed, 0);
+      $("k-cases").textContent = data.total_cases;
+      $("k-total").textContent = total;
+      $("k-rate").textContent = total ? (passed * 100 / total).toFixed(1) + "%" : "-";
+      $("k-fail").textContent = failed;
+      $("project-rows").innerHTML = rows.map(r => `
+        <tr><td>${r.project}</td><td>${r.total}</td>
+        <td class="ok">${r.passed}</td><td class="fail">${r.failed}</td>
+        <td class="skip">${r.skipped}</td><td>${r.avg_ms || 0}</td></tr>`).join("");
+      const sel = $("f-project");
+      const current = sel.value;
+      sel.innerHTML = '<option value="">全部项目</option>' +
+        rows.map(r => `<option value="${r.project}">${r.project}</option>`).join("");
+      sel.value = current;
+    }
+
+    async function loadRuns() {
+      const params = new URLSearchParams();
+      if ($("f-project").value) params.set("project", $("f-project").value);
+      if ($("f-status").value) params.set("status", $("f-status").value);
+      const rows = await get("/api/runs?" + params.toString());
+      $("run-rows").innerHTML = rows.map(r => `
+        <tr><td>${r.run_at}</td><td>${r.project}</td><td>${r.title}</td>
+        <td>${r.module}</td><td class="${r.status === 'passed' ? 'ok' : r.status === 'failed' ? 'fail' : 'skip'}">
+        ${statusText[r.status] || r.status}</td><td>${r.duration_ms}</td><td>${r.batch}</td></tr>
+        ${r.error_message ? `<tr><td colspan="7"><div class="err">${r.error_message.slice(0, 300)}</div></td></tr>` : ""}`).join("")
+        || '<tr><td colspan="7">暂无执行记录，请先运行 cli.py 导入 Allure 结果</td></tr>';
+    }
+
+    $("f-project").onchange = loadRuns;
+    $("f-status").onchange = loadRuns;
+    async function refresh() { await loadSummary(); await loadRuns(); }
+    refresh();
+    setInterval(refresh, 30000);
+  </script>
+</body>
+</html>

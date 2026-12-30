@@ -1,0 +1,21 @@
+# data/cart_data.yaml 购物车加购数据驱动（正向 + 负向）
+- test_name: "正常商品加购-预期成功"
+  payload:
+    goodsId: 1116011
+    productId: 11
+    number: 1
+  expect_success: true
+
+- test_name: "加购数量为0-预期被拒绝"
+  payload:
+    goodsId: 1116011
+    productId: 11
+    number: 0
+  expect_success: false
+
+- test_name: "不存在的商品加购-预期被拒绝"
+  payload:
+    goodsId: -1
+    productId: 11
+    number: 1
+  expect_success: false
